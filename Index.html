@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Water Area Forecast — Test Build</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px 12px 84px; background: #0b1220; color: #e2e8f0; line-height: 1.4; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .loc-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: #131f35; border: 1px solid #233554; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.85rem; }
+    .btn { padding: 6px 12px; border-radius: 999px; border: 1px solid #38bdf8; background: rgba(56,189,248,0.14); color: #bae6fd; font-size: 0.8rem; cursor: pointer; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .card { background: #111b2e; border: 1px solid #22324f; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .card.expandable { cursor: pointer; }
+    .card.expandable .tap-hint { margin-top: 8px; font-size: 0.78rem; color: #7dd3fc; opacity: 0.85; }
+    .detail-only { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px solid #22324f; }
+    .detail-page .detail-only { display: block; }
+    .detail-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .hotspot { cursor: pointer; }
+    #pet-dog, #pet-strays { transition: transform 0.45s ease, opacity 0.35s ease; }
+    .overlay-card { background: #0f172a; border: 1px solid #38bdf8; border-radius: 12px; padding: 12px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #1e293b; }
+    .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(6, 1fr); background: #0f172a; border-top: 1px solid #233554; padding: 6px 4px; z-index: 20; }
+    .nav-btn { background: none; border: none; color: #94a3b8; font-size: 0.72rem; padding: 6px 2px; cursor: pointer; border-radius: 8px; }
+    .nav-btn.active { color: #38bdf8; background: rgba(56,189,248,0.12); font-weight: 700; }
+    @keyframes sway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(4deg); } }
+    .tree { transform-origin: bottom center; animation: sway 2.2s ease-in-out infinite; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="loc-bar">
+      <span id="loc-badge">📍 Home: 48049 (Ruby / North St, MI)</span>
+      <div>
+        <button id="btn-gps" class="btn" type="button">Use My Location</button>
+        <button id="btn-home" class="btn" type="button" hidden>Back to 48049</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: NOW -->
+    <section class="tab-view active" data-tab="now">
+      <article class="card expandable" data-detail="scene" data-title="Interactive Weather Scene">
+        <h2 style="margin:0 0 6px;font-size:1.05rem;">Interactive House, Catio &amp; Shelters</h2>
+        <p style="margin:0 0 8px;font-size:0.82rem;opacity:0.8;">Tap Dog (let inside), Strays (under-porch shelter), or Catio (open/closed forecast).</p>
+
+        <svg id="weather-scene" viewBox="0 0 640 215" width="100%" style="border-radius:10px;display:block;background:#0f1d33;">
+          <rect x="0" y="176" width="640" height="40" fill="#1e3a2f" />
+          <g id="wx-precip"></g>
+          <g class="tree" style="transform-box:fill-box;">
+            <rect x="520" y="138" width="10" height="40" fill="#5c3a21" />
+            <polygon points="525,84 498,144 552,144" fill="#15803d" />
+          </g>
+          <g class="tree" style="transform-box:fill-box;animation-delay:0.4s;">
+            <rect x="576" y="146" width="8" height="32" fill="#5c3a21" />
+            <polygon points="580,104 558,150 602,150" fill="#166534" />
+          </g>
+
+          <!-- 2-Story House + Covered Porch -->
+          <g id="house-main">
+            <rect x="26" y="66" width="112" height="112" rx="4" fill="#8b2626" />
+            <polygon points="18,66 82,28 146,66" fill="#4a1c1c" />
+            <rect x="44" y="80" width="22" height="20" rx="2" fill="#fde047" opacity="0.85" />
+            <rect x="96" y="80" width="22" height="20" rx="2" fill="#fde047" opacity="0.85" />
+            <rect x="138" y="102" width="76" height="10" rx="2" fill="#5c3a21" />
+            <line x1="208" y1="112" x2="208" y2="178" stroke="#5c3a21" stroke-width="5" />
+            <rect x="66" y="130" width="26" height="48" rx="2" fill="#3a2314" />
+            <text id="house-dog-badge" x="79" y="124" text-anchor="middle" font-size="10" fill="#fde68a" opacity="0">Dog Inside</text>
+          </g>
+
+          <!-- Under-Porch Outdoor Stray Shelters -->
+          <g id="stray-shelters" class="hotspot">
+            <rect x="146" y="150" width="26" height="28" rx="4" fill="#1e293b" stroke="#64748b" />
+            <rect x="176" y="150" width="26" height="28" rx="4" fill="#1e293b" stroke="#64748b" />
+            <text x="174" y="143" text-anchor="middle" font-size="9" fill="#cbd5e1">Stray Shelters</text>
+          </g>
+
+          <!-- Attached Indoor Catio -->
+          <g id="catio-zone" class="hotspot">
+            <rect x="216" y="114" width="66" height="64" rx="4" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-dasharray="4 3" stroke-width="2" />
+            <rect id="catio-hatch" x="212" y="136" width="8" height="24" rx="2" fill="#ef4444" />
+            <text id="catio-status-text" x="249" y="107" text-anchor="middle" font-size="10" font-weight="700" fill="#fca5a5">CATIO: CLOSED</text>
+            <g id="catio-cat" opacity="0.25">
+              <circle cx="249" cy="166" r="6" fill="#cbd5e1" />
+              <polygon points="244,162 246,155 249,160" fill="#cbd5e1" />
+              <polygon points="249,160 252,155 254,162" fill="#cbd5e1" />
+            </g>
+          </g>
+
+          <!-- Actual Dog -->
+          <g id="pet-dog" class="hotspot">
+            <path d="M 328 160 Q 317 150 321 144" fill="none" stroke="#d97706" stroke-width="3.5" stroke-linecap="round" />
+            <rect x="331" y="168" width="4" height="10" rx="2" fill="#b45309" />
+            <rect x="338" y="168" width="4" height="10" rx="2" fill="#d97706" />
+            <rect x="347" y="168" width="4" height="10" rx="2" fill="#b45309" />
+            <rect x="352" y="168" width="4" height="10" rx="2" fill="#d97706" />
+            <rect x="328" y="156" width="28" height="14" rx="7" fill="#d97706" />
+            <rect x="350" y="157" width="7" height="3.5" rx="1.5" fill="#dc2626" />
+            <circle cx="358" cy="152" r="7.5" fill="#d97706" />
+            <rect x="362" y="150" width="9" height="6" rx="3" fill="#f59e0b" />
+            <circle cx="370" cy="152" r="1.8" fill="#111827" />
+            <circle cx="361" cy="150" r="1.3" fill="#111827" />
+            <ellipse cx="354" cy="154" rx="3.2" ry="6" fill="#92400e" />
+            <text id="pet-dog-label" x="346" y="139" text-anchor="middle" font-size="10" fill="#ffffff">Tap Dog</text>
+          </g>
+
+          <!-- Outdoor Stray Cats -->
+          <g id="pet-strays" class="hotspot">
+            <circle cx="422" cy="169" r="6" fill="#94a3b8" />
+            <polygon points="417,165 419,158 422,163" fill="#94a3b8" />
+            <polygon points="422,163 425,158 427,165" fill="#94a3b8" />
+            <circle cx="442" cy="170" r="5" fill="#64748b" />
+            <polygon points="438,166 440,160 442,165" fill="#64748b" />
+            <polygon points="442,165 444,160 446,166" fill="#64748b" />
+            <text id="pet-strays-label" x="432" y="152" text-anchor="middle" font-size="10" fill="#ffffff">Tap Strays</text>
+          </g>
+        </svg>
+
+        <div id="catio-overlay" class="overlay-card" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="color:#7dd3fc;">🪟 Indoor Catio Forecast</strong>
+            <button id="catio-close" class="btn" type="button">Close</button>
+          </div>
+          <p id="catio-overlay-status" style="margin:6px 0 4px;"></p>
+          <p id="catio-overlay-reason" style="margin:0 0 4px;font-size:0.85rem;"></p>
+          <p id="catio-overlay-next" style="margin:0;font-size:0.8rem;opacity:0.75;"></p>
+        </div>
+        <div class="tap-hint">Tap card to expand scene details →</div>
+      </article>
+
+      <article class="card expandable" data-detail="current" data-title="Current Conditions">
+        <h2 id="cur-temp" style="margin:0;font-size:1.8rem;">--°F</h2>
+        <p id="cur-desc" style="margin:4px 0 0;opacity:0.85;">Loading live conditions...</p>
+        <div class="detail-only" id="detail-current-extra"></div>
+        <div class="tap-hint">Tap for 12-hour live breakdown →</div>
+      </article>
+
+      <article class="card expandable" data-detail="alerts" data-title="Active NWS Alerts">
+        <h2 style="margin:0 0 6px;font-size:1.05rem;">Active Alerts</h2>
+        <div id="alerts-box">Checking NWS alerts...</div>
+        <div class="tap-hint">Tap for full alert text →</div>
+      </article>
+    </section>
+
+    <!-- TAB 2: RADAR -->
+    <section class="tab-view" data-tab="radar">
+      <article class="card expandable" data-detail="radar" data-title="Terrain-Aware Radar">
+        <h2 style="margin:0 0 6px;font-size:1.05rem;">Radar Coverage (Beam + Terrain)</h2>
+        <div id="radar-box"></div>
+        <div class="tap-hint">Tap for beam physics breakdown →</div>
+      </article>
+    </section>
+
+    <!-- TAB 3: ROADS -->
+    <section class="tab-view" data-tab="roads">
+      <article class="card expandable" data-detail="roads" data-title="Road &amp; Commute Conditions">
+        <h2 style="margin:0 0 6px;font-size:1.05rem;">Roads &amp; Wind Gusts</h2>
+        <p id="roads-summary">Loading wind &amp; precip impact...</p>
+        <div class="tap-hint">Tap for hourly visibility &amp; gusts →</div>
+      </article>
+    </section>
+
+    <!-- TAB 4: LAKE -->
+    <section class="tab-view" data-tab="lake">
+      <article class="card expandable" data-detail="lake" data-title="Lake Huron Fetch (330°–070°)">
+        <h2 style="margin:0 0 6px;font-size:1.05rem;">Lake Huron &amp; Marine Fetch</h2>
+        <p id="lake-summary">Checking 330°–070° wind corridor...</p>
+        <div class="tap-hint">Tap for marine fetch details →</div>
+      </article>
+    </section>
+
+    <!-- TAB 5: OPS (10-DAY MODELS) -->
+    <section class="tab-view" data-tab="ops">
+      <article class="card expandable" data-detail="models" data-title="10-Day Model Comparison">
+        <h2 style="margin:0 0 6px;font-size:1.05rem;">Model Spread (GFS / ECMWF / GEM)</h2>
+        <div id="models-box">Loading 10-day models...</div>
+        <div class="tap-hint">Tap for precip &amp; snow totals →</div>
+      </article>
+    </section>
+
+    <!-- TAB 6: GARDEN -->
+    <section class="tab-view" data-tab="garden">
+      <article class="card expandable" data-detail="garden" data-title="Garden &amp; Soil Forecast">
+        <h2 style="margin:0 0 6px;font-size:1.05rem;">Garden &amp; Freeze Outlook</h2>
+        <p id="garden-summary">Tap to load live surface soil temp &amp; freeze window.</p>
+        <div class="tap-hint">Tap for live soil temp →</div>
+      </article>
+    </section>
+
+    <!-- SHARED EXPANDED DETAIL PAGE -->
+    <section id="detail-page" class="detail-page" hidden>
+      <div class="detail-header">
+        <button id="detail-back" class="btn" type="button">← Back</button>
+        <h2 id="detail-title" style="margin:0;font-size:1.15rem;"></h2>
+      </div>
+      <div id="detail-body" class="card"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-nav="now">Now</button>
+    <button class="nav-btn" data-nav="radar">Radar</button>
+    <button class="nav-btn" data-nav="roads">Roads</button>
+    <button class="nav-btn" data-nav="lake">Lake</button>
+    <button class="nav-btn" data-nav="ops">Ops</button>
+    <button class="nav-btn" data-nav="garden">Garden</button>
+  </nav>
+
+  <script>
+    const HOME_48049 = { lat: 42.99, lon: -82.58, label: "Home: 48049 (Ruby / North St, MI)", isHome: true };
+    let activeLocation = { ...HOME_48049 };
+    let lastWx = { tempF: 45, windMph: 10, gustMph: 15, windDeg: 220, condition: "Clear", isRaining: false, isSnowing: false };
+    const sceneState = { dogInside: false, straysSheltered: false };
+
+    function evaluateCatio(wx) {
+      const dry = !wx.isRaining && !wx.isSnowing;
+      const calm = (wx.gustMph ?? wx.windMph ?? 0) < 25;
+      const mild = wx.tempF >= 40 && wx.tempF <= 88;
+      const open = dry && calm && mild;
+      let reason = "Dry, mild, and calm — safe for indoor cats.";
+      if (!dry) reason = `Closed due to ${wx.condition}.`;
+      else if (!calm) reason = `Closed due to gusts (${wx.gustMph} mph).`;
+      else if (!mild) reason = `Closed — ${wx.tempF}°F is outside 40°F–88°F.`;
+      return { open, reason };
+    }
+
+    function syncSceneWithWeather(wx) {
+      lastWx = wx;
+      const catio = evaluateCatio(wx);
+      document.getElementById("catio-hatch").setAttribute("fill", catio.open ? "#22c55e" : "#ef4444");
+      const st = document.getElementById("catio-status-text");
+      st.textContent = catio.open ? "CATIO: OPEN" : "CATIO: CLOSED";
+      st.setAttribute("fill", catio.open ? "#86efac" : "#fca5a5");
+      document.getElementById("catio-cat").setAttribute("opacity", catio.open ? "1" : "0.2");
+      document.getElementById("catio-overlay-status").innerHTML = `Status: <strong>${catio.open ? "OPEN (Decent)" : "CLOSED (Hold)"}</strong>`;
+      document.getElementById("catio-overlay-reason").textContent = catio.reason;
+      document.getElementById("catio-overlay-next").textContent = `${wx.tempF}°F • ${wx.condition} • Gusts ${wx.gustMph} mph`;
+
+      const precip = document.getElementById("wx-precip");
+      precip.innerHTML = wx.isRaining
+        ? Array.from({ length: 18 }, (_, i) => `<line x1="${25 + i * 34}" y1="${15 + (i % 3) * 20}" x2="${18 + i * 34}" y2="${35 + (i % 3) * 20}" stroke="#60a5fa" stroke-width="1.5" opacity="0.65"/>`).join("")
+        : wx.isSnowing
+        ? Array.from({ length: 18 }, (_, i) => `<circle cx="${25 + i * 34}" cy="${20 + (i % 4) * 25}" r="2.2" fill="#e2e8f0" opacity="0.8"/>`).join("")
+        : "";
+    }
+
+    async function refreshAllForLocation(loc) {
+      document.getElementById("loc-badge").textContent = `📍 ${loc.label}`;
+      const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,precipitation,rain,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
+      const alertUrl = `https://api.weather.gov/alerts/active?point=${loc.lat},${loc.lon}`;
+
+      const [wxRes, alRes] = await Promise.allSettled([
+        fetch(wxUrl).then(r => r.json()),
+        fetch(alertUrl).then(r => r.json()),
+      ]);
+
+      if (wxRes.status === "fulfilled" && wxRes.value.current) {
+        const c = wxRes.value.current;
+        const isRaining = (c.rain || 0) > 0 || [51,53,55,61,63,65,80,81,82].includes(c.weather_code);
+        const isSnowing = (c.snowfall || 0) > 0 || [71,73,75,77,85,86].includes(c.weather_code);
+        const cond = isSnowing ? "Snow" : isRaining ? "Rain/Drizzle" : "Dry / Clear";
+        const wx = {
+          tempF: Math.round(c.temperature_2m),
+          windMph: Math.round(c.wind_speed_10m),
+          gustMph: Math.round(c.wind_gusts_10m),
+          windDeg: Math.round(c.wind_direction_10m),
+          condition: cond,
+          isRaining,
+          isSnowing,
+        };
+        document.getElementById("cur-temp").textContent = `${wx.tempF}°F`;
+        document.getElementById("cur-desc").textContent = `${cond} • Wind ${wx.windMph} mph (Gusts ${wx.gustMph} mph)`;
+        document.getElementById("roads-summary").textContent = `Wind ${wx.windMph} mph, gusts ${wx.gustMph} mph (${cond}).`;
+        const fetchActive = wx.windDeg >= 330 || wx.windDeg <= 70;
+        document.getElementById("lake-summary").textContent = fetchActive
+          ? `ACTIVE (${wx.windDeg}°): NNW–ENE Lake Huron wind fetch toward shore.`
+          : `Inactive (${wx.windDeg}°): outside 330°–070° Lake Huron fetch corridor.`;
+        syncSceneWithWeather(wx);
+      }
+
+      if (alRes.status === "fulfilled") {
+        const feats = alRes.value.features || [];
+        document.getElementById("alerts-box").innerHTML = feats.length
+          ? feats.map(f => `<p><strong>${f.properties.event}:</strong> ${f.properties.headline || ""}</p>`).join("")
+          : "<p>None active for this location.</p>";
+      }
+
+      document.getElementById("radar-box").innerHTML = loc.isHome
+        ? `<ol style="padding-left:18px;margin:0;"><li><strong>CASET (Exeter, ON)</strong> — <a href="https://weather.gc.ca/radar/index_e.html?id=CASET" target="_blank">Live Loop</a></li><li><strong>KDTX (White Lake, MI)</strong> — <a href="https://radar.weather.gov/station/kdtx/standard" target="_blank">Live Loop</a></li></ol>`
+        : `<p>GPS Radar active for (${loc.lat}, ${loc.lon}) — <a href="https://radar.weather.gov/" target="_blank">Open NWS Radar</a></p>`;
+    }
+
+    const DETAIL_LOADERS = {
+      async current(loc) {
+        const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=temperature_2m,dew_point_2m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=2&timezone=auto`;
+        const d = await (await fetch(u)).json();
+        const rows = d.hourly.time.slice(0, 12).map((t, i) =>
+          `<tr><td>${t.slice(11, 16)}</td><td>${d.hourly.temperature_2m[i]}°F</td><td>${d.hourly.dew_point_2m[i]}°F</td><td>${d.hourly.wind_gusts_10m[i]} mph</td></tr>`
+        ).join("");
+        return `<table><tr><th>Time</th><th>Temp</th><th>Dew Pt</th><th>Gusts</th></tr>${rows}</table>`;
+      },
+      async models(loc) {
+        const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=temperature_2m_max,precipitation_sum,snowfall_sum&temperature_unit=fahrenheit&precipitation_unit=inch&forecast_days=10&models=gfs_seamless,ecmwf_ifs025,gem_seamless&timezone=auto`;
+        const d = (await (await fetch(u)).json()).daily;
+        const rows = d.time.map((dt, i) =>
+          `<tr><td>${dt}</td><td>${d.temperature_2m_max_gfs_seamless?.[i] ?? "--"}°</td><td>${d.temperature_2m_max_ecmwf_ifs025?.[i] ?? "--"}°</td><td>${d.temperature_2m_max_gem_seamless?.[i] ?? "--"}°</td></tr>`
+        ).join("");
+        return `<table><tr><th>Date</th><th>GFS</th><th>ECMWF</th><th>GEM</th></tr>${rows}</table>`;
+      },
+      async garden(loc) {
+        const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=soil_temperature_0cm&temperature_unit=fahrenheit&forecast_days=2&timezone=auto`;
+        const d = await (await fetch(u)).json();
+        return `<p>Surface soil temp right now: <strong>${d.hourly.soil_temperature_0cm[0]}°F</strong></p>`;
+      },
+    };
+
+    async function renderRoute() {
+      const hash = (location.hash || "#now").replace("#", "");
+      const detailPage = document.getElementById("detail-page");
+      const views = document.querySelectorAll(".tab-view");
+
+      if (hash.startsWith("detail/")) {
+        const id = hash.slice(7);
+        const card = document.querySelector(`.card.expandable[data-detail="${id}"]`);
+        if (card) {
+          views.forEach(v => v.classList.remove("active"));
+          document.getElementById("detail-title").textContent = card.dataset.title || "Details";
+          const body = document.getElementById("detail-body");
+          body.innerHTML = card.innerHTML;
+          detailPage.hidden = false;
+          if (DETAIL_LOADERS[id]) {
+            body.insertAdjacentHTML("beforeend", "<p><em>Loading live details...</em></p>");
+            const extra = await DETAIL_LOADERS[id](activeLocation);
+            body.lastElementChild.outerHTML = extra;
+          }
+          return;
+        }
+      }
+
+      detailPage.hidden = true;
+      const active = document.querySelector(`.tab-view[data-tab="${hash}"]`) ? hash : "now";
+      views.forEach(v => v.classList.toggle("active", v.dataset.tab === active));
+      document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === active));
+    }
+
+    document.getElementById("pet-dog").addEventListener("click", e => {
+      e.stopPropagation();
+      sceneState.dogInside = !sceneState.dogInside;
+      const dog = document.getElementById("pet-dog");
+      dog.style.transform = sceneState.dogInside ? "translate(-260px, -4px)" : "translate(0, 0)";
+      dog.style.opacity = sceneState.dogInside ? "0" : "1";
+      document.getElementById("house-dog-badge").setAttribute("opacity", sceneState.dogInside ? "1" : "0");
+      document.getElementById("pet-dog-label").textContent = sceneState.dogInside ? "Let Out" : "Tap Dog";
+    });
+
+    document.getElementById("pet-strays").addEventListener("click", e => {
+      e.stopPropagation();
+      sceneState.straysSheltered = !sceneState.straysSheltered;
+      document.getElementById("pet-strays").style.transform = sceneState.straysSheltered ? "translate(-252px, -2px)" : "translate(0, 0)";
+      document.getElementById("pet-strays-label").textContent = sceneState.straysSheltered ? "Huddled" : "Tap Strays";
+    });
+
+    document.getElementById("catio-zone").addEventListener("click", e => {
+      e.stopPropagation();
+      const ov = document.getElementById("catio-overlay");
+      ov.hidden = !ov.hidden;
+    });
+    document.getElementById("catio-close").addEventListener("click", e => {
+      e.stopPropagation();
+      document.getElementById("catio-overlay").hidden = true;
+    });
+
+    document.getElementById("btn-gps").addEventListener("click", () => {
+      if (!confirm("Switch alerts, forecast, and radar to your current GPS location?")) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        activeLocation = { lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4), label: "Current GPS Location", isHome: false };
+        document.getElementById("btn-gps").hidden = true;
+        document.getElementById("btn-home").hidden = false;
+        refreshAllForLocation(activeLocation);
+      });
+    });
+
+    document.getElementById("btn-home").addEventListener("click", () => {
+      activeLocation = { ...HOME_48049 };
+      document.getElementById("btn-gps").hidden = false;
+      document.getElementById("btn-home").hidden = true;
+      refreshAllForLocation(activeLocation);
+    });
+
+    document.querySelectorAll("[data-nav]").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.nav; }));
+    document.addEventListener("click", e => {
+      if (e.target.closest("button, a, .hotspot, #catio-overlay")) return;
+      const card = e.target.closest(".card.expandable");
+      if (card && !e.target.closest("#detail-page")) location.hash = `detail/${card.dataset.detail}`;
+    });
+    document.getElementById("detail-back").addEventListener("click", () => history.back());
+    window.addEventListener("hashchange", renderRoute);
+
+    renderRoute();
+    refreshAllForLocation(activeLocation);
+  </script>
+</body>
+</html>
